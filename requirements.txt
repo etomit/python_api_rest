@@ -1,0 +1,4 @@
+fastapi>=0.95
+uvicorn>=0.20
+# Uniquement pour le client graphique tkinter_client.py
+requests>=2.28

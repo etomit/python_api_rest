@@ -1,45 +1,38 @@
-import sqlite3
+from app.db import get_connection
 
-def get_db_connection():
-    conn = sqlite3.connect("demo.db")
-    conn.row_factory = sqlite3.Row
-    return conn
+COLUMNS = "id, description, status, priority, user_id"
+
 
 def create_task(description, status, priority, user_id):
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute(
-        "INSERT INTO task (description, status, priority, user_id) VALUES (?, ?, ?, ?)",
-        (description, status, priority, user_id),
-    )
-    conn.commit()
-    task_id = cursor.lastrowid
-    conn.close()
-    return task_id
+    with get_connection() as conn:
+        cursor = conn.execute(
+            "INSERT INTO task (description, status, priority, user_id) VALUES (?, ?, ?, ?)",
+            (description, status, priority, user_id),
+        )
+    return cursor.lastrowid
+
 
 def get_tasks():
-    conn = get_db_connection()
-    tasks = conn.execute("SELECT * FROM task").fetchall()
-    conn.close()
-    return tasks
+    with get_connection() as conn:
+        return [dict(row) for row in conn.execute(f"SELECT {COLUMNS} FROM task")]
+
 
 def get_task(task_id):
-    conn = get_db_connection()
-    task = conn.execute("SELECT * FROM task WHERE id = ?", (task_id,)).fetchone()
-    conn.close()
-    return task
+    with get_connection() as conn:
+        row = conn.execute(f"SELECT {COLUMNS} FROM task WHERE id = ?", (task_id,)).fetchone()
+    return dict(row) if row else None
 
-def update_task(task_id, description, status, priority):
-    conn = get_db_connection()
-    conn.execute(
-        "UPDATE task SET description = ?, status = ?, priority = ? WHERE id = ?",
-        (description, status, priority, task_id),
-    )
-    conn.commit()
-    conn.close()
+
+def update_task(task_id, description, status, priority, user_id):
+    with get_connection() as conn:
+        cursor = conn.execute(
+            "UPDATE task SET description = ?, status = ?, priority = ?, user_id = ? WHERE id = ?",
+            (description, status, priority, user_id, task_id),
+        )
+    return cursor.rowcount > 0
+
 
 def delete_task(task_id):
-    conn = get_db_connection()
-    conn.execute("DELETE FROM task WHERE id = ?", (task_id,))
-    conn.commit()
-    conn.close()
+    with get_connection() as conn:
+        cursor = conn.execute("DELETE FROM task WHERE id = ?", (task_id,))
+    return cursor.rowcount > 0

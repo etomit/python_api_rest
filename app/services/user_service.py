@@ -1,30 +1,11 @@
+from app.models.user import UserCreate, UserUpdate
+from app.repositories import user_repository
+from app.services.hashing import hash_password
 
-import sqlite3
-import hashlib
 
-def create_user_table():
-    conn = sqlite3.connect("demo.db")
-    cursor = conn.cursor()
-    cursor.execute('''CREATE TABLE IF NOT EXISTS USER (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        login TEXT UNIQUE NOT NULL,
-        password TEXT NOT NULL,
-        name TEXT NOT NULL)''')
-    conn.commit()
-    conn.close()
+def create_user(user: UserCreate) -> int:
+    return user_repository.create_user(user.login, hash_password(user.password), user.name)
 
-def create_task_table():
-    conn = sqlite3.connect("demo.db")
-    cursor = conn.cursor()
-    cursor.execute('''CREATE TABLE IF NOT EXISTS TASK (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
-        description TEXT NOT NULL,
-        status TEXT NOT NULL,
-        priority INTEGER,
-        FOREIGN KEY (user_id) REFERENCES USER(id))''')
-    conn.commit()
-    conn.close()
 
-def hash_password(password: str) -> str:
-    return hashlib.sha512(password.encode('utf-8')).hexdigest()
+def update_user(user_id: int, user: UserUpdate) -> bool:
+    return user_repository.update_user(user_id, user.login, hash_password(user.password), user.name)

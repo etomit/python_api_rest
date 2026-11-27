@@ -1,8 +1,10 @@
-from pydantic import BaseModel
 from typing import Optional
 
+from pydantic import BaseModel
+
+
 class Task(BaseModel):
-    id: Optional[int]
+    id: Optional[int] = None
     description: str
     status: str
     priority: int

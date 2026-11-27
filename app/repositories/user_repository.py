@@ -1,50 +1,39 @@
+from app.db import get_connection
 
-import sqlite3
+# Le mot de passe (haché) n'est jamais renvoyé par l'API.
+PUBLIC_COLUMNS = "id, login, name"
 
-def get_connection():
-    return sqlite3.connect("demo.db")
 
 def get_all_users():
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM USER")
-    users = cursor.fetchall()
-    conn.close()
-    return users
+    with get_connection() as conn:
+        return [dict(row) for row in conn.execute(f"SELECT {PUBLIC_COLUMNS} FROM user")]
+
 
 def get_user_by_id(user_id):
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM USER WHERE id=?", (user_id,))
-    user = cursor.fetchone()
-    conn.close()
-    return user
+    with get_connection() as conn:
+        row = conn.execute(f"SELECT {PUBLIC_COLUMNS} FROM user WHERE id = ?", (user_id,)).fetchone()
+    return dict(row) if row else None
 
-def create_user(user):
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("INSERT INTO USER (login, password, name) VALUES (?, ?, ?)", 
-                   (user.login, user.password, user.name))
-    conn.commit()
-    user_id = cursor.lastrowid
-    conn.close()
-    return user_id
 
-def update_user(user_id, user):
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("UPDATE USER SET login=?, password=?, name=? WHERE id=?", 
-                   (user.login, user.password, user.name, user_id))
-    updated = cursor.rowcount
-    conn.commit()
-    conn.close()
-    return updated > 0
+def create_user(login, password_hash, name):
+    with get_connection() as conn:
+        cursor = conn.execute(
+            "INSERT INTO user (login, password, name) VALUES (?, ?, ?)",
+            (login, password_hash, name),
+        )
+    return cursor.lastrowid
+
+
+def update_user(user_id, login, password_hash, name):
+    with get_connection() as conn:
+        cursor = conn.execute(
+            "UPDATE user SET login = ?, password = ?, name = ? WHERE id = ?",
+            (login, password_hash, name, user_id),
+        )
+    return cursor.rowcount > 0
+
 
 def delete_user(user_id):
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("DELETE FROM USER WHERE id=?", (user_id,))
-    deleted = cursor.rowcount
-    conn.commit()
-    conn.close()
-    return deleted > 0
+    with get_connection() as conn:
+        cursor = conn.execute("DELETE FROM user WHERE id = ?", (user_id,))
+    return cursor.rowcount > 0
